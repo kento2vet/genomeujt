@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ゲノム検査結果レポート | ホルスタイン個体評価</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@300;400;500;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #21262d;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-muted: #7d8590;
+    --green: #3fb950;
+    --green-dim: #1c3b24;
+    --yellow: #d29922;
+    --yellow-dim: #3b2e10;
+    --red: #f85149;
+    --red-dim: #3b1219;
+    --blue: #58a6ff;
+    --blue-dim: #0d2145;
+    --orange: #f0883e;
+    --purple: #a371f7;
+    --teal: #39d353;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #0d1117 0%, #161b22 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 24px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+  .header-title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .header-icon {
+    width: 42px; height: 42px;
+    background: linear-gradient(135deg, #238636, #2ea043);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+  .header h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.02em; }
+  .header-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .header-stats {
+    display: flex; gap: 20px;
+  }
+  .stat-chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 16px;
+    text-align: center;
+  }
+  .stat-chip .val { font-size: 20px; font-weight: 700; color: var(--blue); font-family: 'DM Mono', monospace; }
+  .stat-chip .lbl { font-size: 11px; color: var(--text-muted); }
+
+  /* Controls */
+  .controls {
+    padding: 16px 32px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .search-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+    width: 220px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-box:focus { border-color: var(--blue); }
+  .filter-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .filter-btn:hover { border-color: var(--blue); color: var(--blue); }
+  .filter-btn.active { background: var(--blue-dim); border-color: var(--blue); color: var(--blue); }
+  .sort-select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    cursor: pointer;
+  }
+  .count-label { font-size: 12px; color: var(--text-muted); margin-left: auto; }
+
+  /* Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 16px;
+    padding: 20px 32px;
+  }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    border-color: var(--blue);
+    box-shadow: 0 8px 32px rgba(88,166,255,0.12);
+  }
+  .card-header {
+    padding: 14px 16px 10px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-id {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .card-birth {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .card-rank {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .overall-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.05em;
+  }
+  .badge-S { background: linear-gradient(135deg, #2ea043, #3fb950); color: #fff; }
+  .badge-A { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+  .badge-B { background: var(--yellow-dim); color: var(--yellow); border: 1px solid var(--yellow); }
+  .badge-C { background: var(--red-dim); color: var(--red); border: 1px solid var(--red); }
+  /* DWP badge */
+  .badge-dw-S { background: linear-gradient(135deg, #1f6feb, #388bfd); color: #fff; }
+  .badge-dw-A { background: var(--blue-dim); color: var(--blue); border: 1px solid var(--blue); }
+  .badge-dw-B { background: var(--yellow-dim); color: var(--yellow); border: 1px solid var(--yellow); }
+  .badge-dw-C { background: var(--red-dim); color: var(--red); border: 1px solid var(--red); }
+
+  .mgmt-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+  .mgmt-full {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+  .dual-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .badge-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .tpi-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* Trait bars */
+  .traits {
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .trait-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .trait-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    width: 80px;
+    flex-shrink: 0;
+  }
+  .trait-bar-wrap {
+    flex: 1;
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+  }
+  .trait-bar {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+  .bar-pos { background: linear-gradient(90deg, #238636, #3fb950); }
+  .bar-neg { background: linear-gradient(90deg, #f85149, #ff6b6b); }
+  .bar-neutral { background: var(--border); }
+  .trait-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    width: 48px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .val-pos { color: var(--green); }
+  .val-neg { color: var(--red); }
+  .val-neu { color: var(--text-muted); }
+
+  /* Summary chips */
+  .summary-chips {
+    padding: 0 16px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-weight: 500;
+    border: 1px solid transparent;
+  }
+  .chip-green { background: var(--green-dim); color: var(--green); border-color: #2ea04340; }
+  .chip-red { background: var(--red-dim); color: var(--red); border-color: #f8514940; }
+  .chip-blue { background: var(--blue-dim); color: var(--blue); border-color: #58a6ff40; }
+  .chip-yellow { background: var(--yellow-dim); color: var(--yellow); border-color: #d2992240; }
+  .chip-purple { background: #2a1f4a; color: var(--purple); border-color: #a371f740; }
+
+  /* NM$ display */
+  .nm-display {
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface2);
+    margin: 0 16px 12px;
+    border-radius: 8px;
+  }
+  .nm-label { font-size: 11px; color: var(--text-muted); }
+  .nm-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .nm-pos { color: var(--green); }
+  .nm-neg { color: var(--red); }
+  .nm-desc { font-size: 11px; color: var(--text-muted); margin-left: auto; }
+
+  /* Sire */
+  .sire-row {
+    padding: 0 16px 12px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .sire-row span { color: var(--purple); font-family: 'DM Mono', monospace; }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 1000;
+    backdrop-filter: blur(4px);
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    width: 680px;
+    max-width: 95vw;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+  }
+  .modal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    z-index: 1;
+  }
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: all 0.2s;
+  }
+  .modal-close:hover { background: var(--surface2); color: var(--text); }
+  .modal-body { padding: 20px 24px; }
+  .modal-section { margin-bottom: 20px; }
+  .modal-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .modal-item {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 10px 14px;
+  }
+  .modal-item-label { font-size: 11px; color: var(--text-muted); margin-bottom: 2px; }
+  .modal-item-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .modal-item-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  .prediction-box {
+    background: linear-gradient(135deg, #0d2145, #0d1117);
+    border: 1px solid #1f4080;
+    border-radius: 10px;
+    padding: 16px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text);
+  }
+  .prediction-box strong { color: var(--blue); }
+
+  .radar-chart {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .radar-item {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+  }
+  .radar-icon { font-size: 18px; margin-bottom: 4px; }
+  .radar-name { font-size: 10px; color: var(--text-muted); }
+  .radar-score {
+    font-size: 18px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  .no-results {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+    font-size: 14px;
+    grid-column: 1 / -1;
+  }
+
+  /* CSV Import */
+  .import-bar {
+    padding: 10px 32px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .drop-zone {
+    flex: 1;
+    border: 1.5px dashed var(--border);
+    border-radius: 8px;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text-muted);
+    font-size: 13px;
+    position: relative;
+  }
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--blue);
+    background: var(--blue-dim);
+    color: var(--blue);
+  }
+  .drop-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+  }
+  .drop-zone-icon { font-size: 18px; }
+  .import-status {
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .import-status.ok { color: var(--green); }
+  .import-status.err { color: var(--red); }
+  .reset-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+    white-space: nowrap;
+    display: none;
+  }
+  .reset-btn:hover { border-color: var(--red); color: var(--red); }
+  .reset-btn.visible { display: block; }
+
+  @media (max-width: 600px) {
+    .header { flex-direction: column; gap: 12px; align-items: flex-start; }
+    .grid { grid-template-columns: 1fr; padding: 12px 16px; }
+    .controls { padding: 12px 16px; }
+    .header { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-title">
+    <div class="header-icon">🐄</div>
+    <div>
+      <h1>ゲノム検査結果レポート</h1>
+      <div class="header-sub">ホルスタイン | CLARIFIDE Plus | 2026-02-15</div>
+    </div>
+  </div>
+  <div class="header-stats">
+    <div class="stat-chip">
+      <div class="val" id="total-count">39</div>
+      <div class="lbl">総個体数</div>
+    </div>
+    <div class="stat-chip">
+      <div class="val" id="dw-s-count" style="color:var(--blue)">-</div>
+      <div class="lbl">DWP$ S評価</div>
+    </div>
+    <div class="stat-chip">
+      <div class="val" id="nm-a-count" style="color:var(--green)">-</div>
+      <div class="lbl">NM$ A評価以上</div>
+    </div>
+    <div class="stat-chip">
+      <div class="val" id="avg-tpi" style="color:var(--text-muted)">-</div>
+      <div class="lbl">平均TPI（参考）</div>
+    </div>
+  </div>
+</div>
+
+<div class="import-bar">
+  <div class="drop-zone" id="drop-zone">
+    <input type="file" id="csv-input" accept=".csv">
+    <span class="drop-zone-icon">📂</span>
+    <span id="drop-label">CSVファイルをドロップ、またはクリックして選択</span>
+  </div>
+  <span class="import-status" id="import-status"></span>
+  <button class="reset-btn" id="reset-btn" onclick="resetData()">↩ 元データに戻す</button>
+</div>
+
+<div class="controls">
+  <input class="search-box" type="text" id="search" placeholder="🔍 管理番号4桁で検索...">
+  <select class="sort-select" id="sort">
+    <option value="dw_desc">DWP$ 高い順</option>
+    <option value="nm_desc">NM$ 高い順</option>
+    <option value="nm_asc">NM$ 低い順</option>
+    <option value="tpi_desc">TPI 高い順</option>
+    <option value="pl_desc">PL 長命性 高い順</option>
+    <option value="milk_desc">乳量 高い順</option>
+    <option value="birth_asc">生年月日 古い順</option>
+    <option value="birth_desc">生年月日 新しい順</option>
+  </select>
+  <button class="filter-btn active" data-filter="all">すべて</button>
+  <button class="filter-btn" data-filter="dw-S">DWP$ S</button>
+  <button class="filter-btn" data-filter="dw-A">DWP$ A</button>
+  <button class="filter-btn" data-filter="nm-S">NM$ S</button>
+  <button class="filter-btn" data-filter="nm-A">NM$ A</button>
+  <button class="filter-btn" data-filter="nm-C">NM$ C</button>
+  <span class="count-label" id="showing-count"></span>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div>
+        <div id="modal-id" style="font-family:'DM Mono',monospace;font-size:13px;color:var(--text-muted)"></div>
+        <div id="modal-title" style="font-size:18px;font-weight:700;margin-top:2px"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+const animals = [{"id":"1368185200","birth":"2025/1/23","nm":-41.0,"tpi":2428.0,"milk":477.0,"fat":-6.0,"prot":25.0,"fat_pct":-0.1,"prot_pct":0.03,"pl":-0.2,"dpr":0.0,"scs":2.93,"udc":-1.24,"flc":-0.65,"bdc":1.42,"type_fs":-1.2,"ca":27.8,"dw":258.0,"inbred":null,"hcr":-0.6,"ccr":0.3,"sce":1.7,"dce":2.1,"fe":-4.0,"liv":-0.6,"nm_rel":73.0,"sire":"507HO14694","gl":-0.3,"rfi":39.0,"milking_speed":6.85},{"id":"1368185095","birth":"2025/1/2","nm":-34.0,"tpi":2327.0,"milk":691.0,"fat":-10.0,"prot":11.0,"fat_pct":-0.14,"prot_pct":-0.04,"pl":0.6,"dpr":-0.1,"scs":2.89,"udc":-1.7,"flc":-1.05,"bdc":0.76,"type_fs":-1.3,"ca":28.0,"dw":117.0,"inbred":null,"hcr":0.6,"ccr":0.5,"sce":1.4,"dce":1.9,"fe":-20.0,"liv":0.7,"nm_rel":73.0,"sire":"629HO18987","gl":0.3,"rfi":21.0,"milking_speed":7.19},{"id":"1661683489","birth":"2024/12/28","nm":208.0,"tpi":2508.0,"milk":368.0,"fat":23.0,"prot":3.0,"fat_pct":0.03,"prot_pct":-0.03,"pl":1.9,"dpr":-2.1,"scs":2.99,"udc":-0.36,"flc":-0.1,"bdc":-0.45,"type_fs":-0.43,"ca":32.7,"dw":302.0,"inbred":null,"hcr":-2.6,"ccr":-2.3,"sce":1.5,"dce":2.2,"fe":52.0,"liv":1.0,"nm_rel":74.0,"sire":"509HO15033","gl":-0.7,"rfi":35.0,"milking_speed":6.93},{"id":"1661683434","birth":"2024/12/6","nm":-1.0,"tpi":2574.0,"milk":631.0,"fat":4.0,"prot":22.0,"fat_pct":-0.08,"prot_pct":0.0,"pl":0.2,"dpr":-0.4,"scs":2.84,"udc":-0.38,"flc":-0.21,"bdc":1.78,"type_fs":0.61,"ca":23.1,"dw":227.0,"inbred":null,"hcr":-0.6,"ccr":-0.2,"sce":1.4,"dce":1.8,"fe":2.0,"liv":0.8,"nm_rel":73.0,"sire":"629HO18987","gl":-0.7,"rfi":40.0,"milking_speed":7.39},{"id":"1661683403","birth":"2024/11/29","nm":-266.0,"tpi":2169.0,"milk":-548.0,"fat":-40.0,"prot":-19.0,"fat_pct":-0.07,"prot_pct":0.0,"pl":0.8,"dpr":1.4,"scs":2.89,"udc":-0.84,"flc":0.08,"bdc":-0.2,"type_fs":-0.72,"ca":20.6,"dw":-88.0,"inbred":null,"hcr":0.0,"ccr":0.0,"sce":1.9,"dce":2.1,"fe":-119.0,"liv":1.5,"nm_rel":72.0,"sire":"777HO11828","gl":1.5,"rfi":133.0,"milking_speed":6.87},{"id":"1661683366","birth":"2024/11/22","nm":-83.0,"tpi":2389.0,"milk":120.0,"fat":4.0,"prot":19.0,"fat_pct":0.0,"prot_pct":0.06,"pl":-0.9,"dpr":-0.4,"scs":2.92,"udc":-1.51,"flc":-0.78,"bdc":0.94,"type_fs":-0.94,"ca":28.7,"dw":-104.0,"inbred":null,"hcr":-1.1,"ccr":-0.3,"sce":1.5,"dce":1.8,"fe":8.0,"liv":-2.4,"nm_rel":72.0,"sire":"629HO18987","gl":0.0,"rfi":92.0,"milking_speed":6.91},{"id":"1661683359","birth":"2024/11/19","nm":268.0,"tpi":2675.0,"milk":196.0,"fat":27.0,"prot":14.0,"fat_pct":0.07,"prot_pct":0.03,"pl":2.5,"dpr":1.7,"scs":3.08,"udc":-0.88,"flc":0.09,"bdc":-0.75,"type_fs":-0.88,"ca":21.3,"dw":437.0,"inbred":null,"hcr":1.9,"ccr":2.6,"sce":1.9,"dce":2.4,"fe":68.0,"liv":1.2,"nm_rel":72.0,"sire":"614HO15179","gl":0.0,"rfi":170.0,"milking_speed":7.1},{"id":"1661683342","birth":"2024/11/6","nm":-81.0,"tpi":2271.0,"milk":464.0,"fat":-15.0,"prot":-12.0,"fat_pct":-0.13,"prot_pct":-0.1,"pl":1.6,"dpr":-1.3,"scs":2.83,"udc":-0.82,"flc":-0.27,"bdc":0.53,"type_fs":-0.19,"ca":26.8,"dw":152.0,"inbred":null,"hcr":-0.6,"ccr":-1.4,"sce":1.9,"dce":2.3,"fe":-58.0,"liv":0.3,"nm_rel":72.0,"sire":"509HO15033","gl":0.5,"rfi":-23.0,"milking_speed":6.7},{"id":"1661683328","birth":"2024/10/31","nm":-268.0,"tpi":2216.0,"milk":-986.0,"fat":-26.0,"prot":-19.0,"fat_pct":0.06,"prot_pct":0.05,"pl":0.0,"dpr":1.5,"scs":2.91,"udc":-0.8,"flc":-0.1,"bdc":0.87,"type_fs":-0.52,"ca":13.3,"dw":-73.0,"inbred":null,"hcr":0.8,"ccr":0.5,"sce":1.5,"dce":2.0,"fe":-101.0,"liv":0.5,"nm_rel":72.0,"sire":"777HO11828","gl":1.3,"rfi":25.0,"milking_speed":7.4},{"id":"1661683311","birth":"2024/10/23","nm":-172.0,"tpi":2188.0,"milk":272.0,"fat":-5.0,"prot":6.0,"fat_pct":-0.06,"prot_pct":-0.01,"pl":-2.0,"dpr":-3.0,"scs":2.93,"udc":-1.43,"flc":-0.48,"bdc":0.63,"type_fs":-0.41,"ca":16.9,"dw":-118.0,"inbred":null,"hcr":-4.9,"ccr":-4.0,"sce":1.9,"dce":2.4,"fe":-5.0,"liv":-1.7,"nm_rel":72.0,"sire":"777HO10915","gl":0.7,"rfi":-62.0,"milking_speed":6.82},{"id":"1661683304","birth":"2024/10/22","nm":2.0,"tpi":2348.0,"milk":389.0,"fat":6.0,"prot":6.0,"fat_pct":-0.04,"prot_pct":-0.03,"pl":-0.2,"dpr":-1.8,"scs":3.07,"udc":-0.68,"flc":-0.67,"bdc":-0.23,"type_fs":-0.52,"ca":14.6,"dw":-74.0,"inbred":null,"hcr":-0.6,"ccr":-1.4,"sce":1.6,"dce":2.1,"fe":28.0,"liv":-0.4,"nm_rel":72.0,"sire":"777HO11196","gl":1.7,"rfi":-22.0,"milking_speed":7.15},{"id":"1661683298","birth":"2024/10/20","nm":203.0,"tpi":2419.0,"milk":976.0,"fat":21.0,"prot":15.0,"fat_pct":-0.07,"prot_pct":-0.06,"pl":0.6,"dpr":-0.1,"scs":3.1,"udc":-2.12,"flc":-0.65,"bdc":-1.4,"type_fs":-1.76,"ca":35.0,"dw":114.0,"inbred":null,"hcr":-0.9,"ccr":0.7,"sce":1.5,"dce":1.7,"fe":79.0,"liv":0.1,"nm_rel":73.0,"sire":"509HO14438","gl":-0.3,"rfi":108.0,"milking_speed":7.34},{"id":"1661683281","birth":"2024/10/15","nm":-45.0,"tpi":2363.0,"milk":416.0,"fat":7.0,"prot":26.0,"fat_pct":-0.04,"prot_pct":0.05,"pl":-3.1,"dpr":-0.5,"scs":3.19,"udc":-1.54,"flc":-0.26,"bdc":-0.17,"type_fs":-1.3,"ca":27.6,"dw":-355.0,"inbred":null,"hcr":-1.5,"ccr":-1.0,"sce":1.3,"dce":1.9,"fe":68.0,"liv":-4.1,"nm_rel":72.0,"sire":"507HO14694","gl":0.0,"rfi":-52.0,"milking_speed":6.86},{"id":"1661683274","birth":"2024/10/11","nm":70.0,"tpi":2569.0,"milk":660.0,"fat":18.0,"prot":23.0,"fat_pct":-0.03,"prot_pct":0.01,"pl":0.3,"dpr":-0.6,"scs":2.9,"udc":-1.08,"flc":-0.19,"bdc":1.04,"type_fs":0.09,"ca":21.8,"dw":-2.0,"inbred":null,"hcr":0.7,"ccr":0.7,"sce":1.7,"dce":2.5,"fe":41.0,"liv":-0.9,"nm_rel":73.0,"sire":"629HO18987","gl":2.6,"rfi":69.0,"milking_speed":7.15},{"id":"1661683267","birth":"2024/10/9","nm":99.0,"tpi":2612.0,"milk":-12.0,"fat":-1.0,"prot":6.0,"fat_pct":0.0,"prot_pct":0.02,"pl":1.5,"dpr":1.4,"scs":3.08,"udc":0.22,"flc":0.72,"bdc":0.18,"type_fs":0.67,"ca":26.6,"dw":181.0,"inbred":null,"hcr":0.6,"ccr":0.6,"sce":1.4,"dce":1.7,"fe":5.0,"liv":2.0,"nm_rel":73.0,"sire":"777HO11828","gl":0.3,"rfi":2.0,"milking_speed":7.5},{"id":"1661683250","birth":"2024/10/8","nm":-124.0,"tpi":2285.0,"milk":702.0,"fat":-17.0,"prot":-2.0,"fat_pct":-0.17,"prot_pct":-0.09,"pl":-0.6,"dpr":-0.1,"scs":3.14,"udc":-0.62,"flc":-0.03,"bdc":0.25,"type_fs":-0.31,"ca":35.0,"dw":-390.0,"inbred":null,"hcr":1.0,"ccr":-0.4,"sce":1.5,"dce":1.7,"fe":-34.0,"liv":-1.4,"nm_rel":73.0,"sire":"777HO11196","gl":0.5,"rfi":-60.0,"milking_speed":7.31},{"id":"1661683243","birth":"2024/10/5","nm":40.0,"tpi":2586.0,"milk":-74.0,"fat":8.0,"prot":4.0,"fat_pct":0.04,"prot_pct":0.02,"pl":-0.5,"dpr":1.7,"scs":3.04,"udc":0.22,"flc":0.54,"bdc":0.43,"type_fs":0.06,"ca":29.0,"dw":-93.0,"inbred":null,"hcr":0.9,"ccr":1.8,"sce":1.5,"dce":1.7,"fe":21.0,"liv":-1.0,"nm_rel":73.0,"sire":"507HO14694","gl":0.0,"rfi":-61.0,"milking_speed":7.32},{"id":"1661683236","birth":"2024/10/1","nm":-77.0,"tpi":2333.0,"milk":984.0,"fat":5.0,"prot":10.0,"fat_pct":-0.13,"prot_pct":-0.08,"pl":-0.9,"dpr":-1.2,"scs":3.06,"udc":-1.14,"flc":-0.57,"bdc":0.06,"type_fs":-0.86,"ca":25.4,"dw":-114.0,"inbred":null,"hcr":-0.8,"ccr":-1.1,"sce":1.6,"dce":1.7,"fe":-6.0,"liv":-0.4,"nm_rel":71.0,"sire":"694HO20660","gl":-1.0,"rfi":228.0,"milking_speed":7.19},{"id":"1661683229","birth":"2024/9/30","nm":160.0,"tpi":2709.0,"milk":293.0,"fat":22.0,"prot":25.0,"fat_pct":0.04,"prot_pct":0.06,"pl":1.3,"dpr":-0.8,"scs":3.08,"udc":0.05,"flc":0.77,"bdc":0.51,"type_fs":0.56,"ca":22.5,"dw":268.0,"inbred":null,"hcr":0.5,"ccr":0.1,"sce":1.4,"dce":2.4,"fe":59.0,"liv":0.3,"nm_rel":73.0,"sire":"614HO15179","gl":-0.3,"rfi":107.0,"milking_speed":6.71},{"id":"1661683212","birth":"2024/9/29","nm":355.0,"tpi":2874.0,"milk":385.0,"fat":37.0,"prot":30.0,"fat_pct":0.08,"prot_pct":0.07,"pl":2.1,"dpr":2.2,"scs":2.98,"udc":-0.6,"flc":0.08,"bdc":1.0,"type_fs":-0.18,"ca":25.9,"dw":676.0,"inbred":null,"hcr":1.2,"ccr":2.5,"sce":1.3,"dce":1.8,"fe":101.0,"liv":1.0,"nm_rel":73.0,"sire":"614HO15179","gl":-1.4,"rfi":-14.0,"milking_speed":7.18},{"id":"1661683199","birth":"2024/9/26","nm":13.0,"tpi":2474.0,"milk":-677.0,"fat":8.0,"prot":12.0,"fat_pct":0.14,"prot_pct":0.13,"pl":0.5,"dpr":-0.8,"scs":2.89,"udc":-1.03,"flc":0.01,"bdc":0.11,"type_fs":-0.46,"ca":29.5,"dw":192.0,"inbred":null,"hcr":-0.9,"ccr":-0.4,"sce":1.7,"dce":1.8,"fe":20.0,"liv":-1.1,"nm_rel":72.0,"sire":"777HO10915","gl":-0.1,"rfi":116.0,"milking_speed":6.4},{"id":"1661683205","birth":"2024/9/26","nm":-201.0,"tpi":2192.0,"milk":967.0,"fat":-26.0,"prot":11.0,"fat_pct":-0.24,"prot_pct":-0.08,"pl":-2.4,"dpr":-1.3,"scs":3.05,"udc":-1.44,"flc":-0.22,"bdc":-0.2,"type_fs":-0.67,"ca":30.8,"dw":-330.0,"inbred":null,"hcr":-0.2,"ccr":-1.3,"sce":1.1,"dce":1.5,"fe":-30.0,"liv":-1.1,"nm_rel":72.0,"sire":"","gl":-1.6,"rfi":18.0,"milking_speed":6.84},{"id":"1661683182","birth":"2024/9/25","nm":275.0,"tpi":2764.0,"milk":242.0,"fat":46.0,"prot":23.0,"fat_pct":0.14,"prot_pct":0.06,"pl":1.4,"dpr":0.9,"scs":2.82,"udc":-1.28,"flc":-0.38,"bdc":2.09,"type_fs":-0.26,"ca":41.8,"dw":572.0,"inbred":null,"hcr":-0.8,"ccr":1.6,"sce":1.4,"dce":1.7,"fe":77.0,"liv":0.3,"nm_rel":74.0,"sire":"509HO14438","gl":-2.3,"rfi":27.0,"milking_speed":6.94},{"id":"1661683175","birth":"2024/9/24","nm":-532.0,"tpi":1903.0,"milk":-252.0,"fat":-38.0,"prot":-12.0,"fat_pct":-0.11,"prot_pct":-0.01,"pl":-4.4,"dpr":-2.2,"scs":3.14,"udc":-1.12,"flc":-0.24,"bdc":-0.59,"type_fs":-0.63,"ca":19.6,"dw":-678.0,"inbred":null,"hcr":-1.3,"ccr":-3.2,"sce":1.4,"dce":1.9,"fe":-102.0,"liv":-2.7,"nm_rel":70.0,"sire":"","gl":0.5,"rfi":177.0,"milking_speed":6.94},{"id":"1661683151","birth":"2024/9/21","nm":5.0,"tpi":2490.0,"milk":-344.0,"fat":7.0,"prot":1.0,"fat_pct":0.08,"prot_pct":0.05,"pl":-0.2,"dpr":0.7,"scs":2.94,"udc":-0.51,"flc":-0.07,"bdc":1.04,"type_fs":0.11,"ca":27.0,"dw":61.0,"inbred":null,"hcr":0.3,"ccr":-0.3,"sce":1.8,"dce":2.1,"fe":5.0,"liv":-0.1,"nm_rel":73.0,"sire":"777HO11828","gl":0.5,"rfi":-86.0,"milking_speed":6.74},{"id":"1661683168","birth":"2024/9/21","nm":105.0,"tpi":2547.0,"milk":894.0,"fat":36.0,"prot":18.0,"fat_pct":0.0,"prot_pct":-0.04,"pl":-0.9,"dpr":-1.1,"scs":3.12,"udc":-1.17,"flc":0.11,"bdc":0.65,"type_fs":-0.29,"ca":28.8,"dw":120.0,"inbred":null,"hcr":-1.0,"ccr":-0.7,"sce":1.6,"dce":1.5,"fe":74.0,"liv":-2.1,"nm_rel":72.0,"sire":"694HO20660","gl":0.6,"rfi":62.0,"milking_speed":6.96},{"id":"1661683144","birth":"2024/9/13","nm":234.0,"tpi":2697.0,"milk":-169.0,"fat":21.0,"prot":-3.0,"fat_pct":0.11,"prot_pct":0.01,"pl":2.9,"dpr":2.1,"scs":2.84,"udc":0.26,"flc":0.2,"bdc":-0.18,"type_fs":-0.38,"ca":33.1,"dw":202.0,"inbred":null,"hcr":0.6,"ccr":2.4,"sce":1.1,"dce":1.8,"fe":26.0,"liv":1.8,"nm_rel":73.0,"sire":"777HO11196","gl":-0.3,"rfi":97.0,"milking_speed":7.21},{"id":"1661683120","birth":"2024/9/12","nm":-238.0,"tpi":2125.0,"milk":820.0,"fat":-25.0,"prot":5.0,"fat_pct":-0.22,"prot_pct":-0.08,"pl":-3.1,"dpr":-1.6,"scs":3.16,"udc":-0.92,"flc":-1.01,"bdc":-0.81,"type_fs":-0.53,"ca":24.9,"dw":-422.0,"inbred":null,"hcr":-0.6,"ccr":-1.7,"sce":1.0,"dce":1.6,"fe":-21.0,"liv":-2.6,"nm_rel":71.0,"sire":"","gl":-0.4,"rfi":-14.0,"milking_speed":6.89},{"id":"1661683137","birth":"2024/9/12","nm":-291.0,"tpi":2066.0,"milk":-10.0,"fat":-33.0,"prot":0.0,"fat_pct":-0.12,"prot_pct":0.0,"pl":-3.3,"dpr":-1.1,"scs":3.09,"udc":-1.43,"flc":-0.64,"bdc":-0.89,"type_fs":-0.93,"ca":29.3,"dw":-393.0,"inbred":null,"hcr":-1.0,"ccr":-1.5,"sce":1.2,"dce":1.2,"fe":-38.0,"liv":-2.7,"nm_rel":70.0,"sire":"","gl":-1.6,"rfi":-33.0,"milking_speed":6.76},{"id":"1661683113","birth":"2024/9/10","nm":336.0,"tpi":2871.0,"milk":63.0,"fat":56.0,"prot":19.0,"fat_pct":0.2,"prot_pct":0.06,"pl":2.5,"dpr":1.0,"scs":3.0,"udc":-0.18,"flc":0.57,"bdc":1.27,"type_fs":0.0,"ca":22.5,"dw":515.0,"inbred":null,"hcr":0.3,"ccr":1.6,"sce":1.2,"dce":2.4,"fe":98.0,"liv":-0.1,"nm_rel":74.0,"sire":"614HO15179","gl":0.6,"rfi":93.0,"milking_speed":7.09},{"id":"1661683106","birth":"2024/9/7","nm":-26.0,"tpi":2553.0,"milk":268.0,"fat":0.0,"prot":17.0,"fat_pct":-0.04,"prot_pct":0.03,"pl":-0.5,"dpr":0.6,"scs":3.03,"udc":0.3,"flc":0.18,"bdc":0.66,"type_fs":0.29,"ca":24.2,"dw":-43.0,"inbred":null,"hcr":-1.0,"ccr":0.4,"sce":1.5,"dce":2.1,"fe":14.0,"liv":-1.7,"nm_rel":73.0,"sire":"507HO14694","gl":0.5,"rfi":12.0,"milking_speed":7.04},{"id":"1661683076","birth":"2024/9/1","nm":-83.0,"tpi":2487.0,"milk":-81.0,"fat":0.0,"prot":19.0,"fat_pct":0.01,"prot_pct":0.08,"pl":-1.0,"dpr":-1.1,"scs":3.07,"udc":-0.5,"flc":0.99,"bdc":1.28,"type_fs":0.65,"ca":25.4,"dw":-3.0,"inbred":null,"hcr":-0.1,"ccr":-1.1,"sce":1.7,"dce":2.1,"fe":12.0,"liv":-1.9,"nm_rel":73.0,"sire":"777HO10915","gl":1.3,"rfi":-43.0,"milking_speed":6.92},{"id":"1661683069","birth":"2024/8/31","nm":-188.0,"tpi":2446.0,"milk":-423.0,"fat":4.0,"prot":-4.0,"fat_pct":0.08,"prot_pct":0.04,"pl":-0.6,"dpr":0.0,"scs":2.9,"udc":-0.09,"flc":0.27,"bdc":1.3,"type_fs":1.17,"ca":17.5,"dw":-78.0,"inbred":null,"hcr":-1.1,"ccr":-1.1,"sce":1.7,"dce":2.2,"fe":-49.0,"liv":-1.5,"nm_rel":73.0,"sire":"777HO11828","gl":0.9,"rfi":181.0,"milking_speed":6.82},{"id":"1661683052","birth":"2024/8/27","nm":-114.0,"tpi":2310.0,"milk":190.0,"fat":-14.0,"prot":-6.0,"fat_pct":-0.08,"prot_pct":-0.05,"pl":0.2,"dpr":-0.2,"scs":2.94,"udc":-0.65,"flc":-0.19,"bdc":0.21,"type_fs":0.17,"ca":22.7,"dw":10.0,"inbred":null,"hcr":-2.6,"ccr":-1.6,"sce":1.7,"dce":1.8,"fe":-47.0,"liv":1.0,"nm_rel":72.0,"sire":"777HO11828","gl":0.1,"rfi":43.0,"milking_speed":7.22},{"id":"1661683045","birth":"2024/8/19","nm":-341.0,"tpi":2030.0,"milk":167.0,"fat":-34.0,"prot":4.0,"fat_pct":-0.15,"prot_pct":-0.01,"pl":-2.5,"dpr":-0.7,"scs":3.14,"udc":-1.49,"flc":-1.85,"bdc":0.04,"type_fs":-1.33,"ca":31.4,"dw":-432.0,"inbred":null,"hcr":-1.8,"ccr":-1.2,"sce":1.5,"dce":1.7,"fe":-73.0,"liv":-1.1,"nm_rel":71.0,"sire":"","gl":1.3,"rfi":121.0,"milking_speed":7.19},{"id":"1661683038","birth":"2024/8/10","nm":45.0,"tpi":2562.0,"milk":-796.0,"fat":9.0,"prot":2.0,"fat_pct":0.16,"prot_pct":0.11,"pl":0.3,"dpr":1.1,"scs":2.83,"udc":-0.38,"flc":-0.03,"bdc":0.8,"type_fs":-0.04,"ca":25.4,"dw":269.0,"inbred":null,"hcr":1.8,"ccr":1.8,"sce":1.2,"dce":2.1,"fe":12.0,"liv":0.6,"nm_rel":73.0,"sire":"629HO18987","gl":0.1,"rfi":-49.0,"milking_speed":7.05},{"id":"1661683021","birth":"2024/8/7","nm":-127.0,"tpi":2395.0,"milk":203.0,"fat":0.0,"prot":8.0,"fat_pct":-0.03,"prot_pct":0.01,"pl":-1.0,"dpr":-1.0,"scs":2.87,"udc":-0.93,"flc":-0.43,"bdc":1.82,"type_fs":0.04,"ca":27.5,"dw":-114.0,"inbred":null,"hcr":-0.2,"ccr":-0.5,"sce":1.6,"dce":1.8,"fe":-24.0,"liv":-0.6,"nm_rel":72.0,"sire":"629HO18987","gl":0.2,"rfi":-5.0,"milking_speed":7.14},{"id":"1661683007","birth":"2024/8/5","nm":-161.0,"tpi":2121.0,"milk":-710.0,"fat":-3.0,"prot":-14.0,"fat_pct":0.1,"prot_pct":0.04,"pl":-2.7,"dpr":-0.7,"scs":3.23,"udc":-1.24,"flc":-0.32,"bdc":-1.82,"type_fs":-1.3,"ca":26.8,"dw":-162.0,"inbred":null,"hcr":-1.5,"ccr":-1.7,"sce":1.0,"dce":1.9,"fe":2.0,"liv":-1.8,"nm_rel":73.0,"sire":"","gl":-0.8,"rfi":61.0,"milking_speed":6.7},{"id":"1661683014","birth":"2024/8/5","nm":205.0,"tpi":2499.0,"milk":556.0,"fat":-5.0,"prot":16.0,"fat_pct":-0.1,"prot_pct":-0.01,"pl":2.8,"dpr":-1.7,"scs":2.82,"udc":-0.73,"flc":0.17,"bdc":-0.64,"type_fs":-0.53,"ca":40.5,"dw":443.0,"inbred":null,"hcr":-2.3,"ccr":-2.1,"sce":1.0,"dce":1.6,"fe":31.0,"liv":2.5,"nm_rel":73.0,"sire":"509HO15033","gl":-0.4,"rfi":-4.0,"milking_speed":7.16}];
+
+// 管理番号: 10桁IDの6〜9桁目(index 5〜8)
+function getMgmtNum(id) {
+  return id.substring(5, 9);
+}
+
+// DWP$評価: 疾病リスク収益指標
+function getDwGrade(a) {
+  const dw = a.dw;
+  if (dw === null || dw === undefined) return null;
+  if (dw >= 200) return 'S';
+  if (dw >= 0)   return 'A';
+  if (dw >= -200) return 'B';
+  return 'C';
+}
+
+// NM$評価: 総合経済指標
+function getNmGrade(a) {
+  const nm = a.nm;
+  if (nm === null || nm === undefined) return null;
+  if (nm >= 200) return 'S';
+  if (nm >= 0)   return 'A';
+  if (nm >= -150) return 'B';
+  return 'C';
+}
+
+// Trait bar helper
+function barWidth(val, scale) {
+  if (val === null || val === undefined) return 0;
+  return Math.min(100, Math.abs(val) / scale * 100);
+}
+
+function traitClass(val) {
+  if (val === null || val === undefined) return 'val-neu';
+  if (val > 0.1) return 'val-pos';
+  if (val < -0.1) return 'val-neg';
+  return 'val-neu';
+}
+
+function barColor(val) {
+  if (val === null) return 'bar-neutral';
+  return val >= 0 ? 'bar-pos' : 'bar-neg';
+}
+
+function traitBar(label, val, scale, unit = '', goodIfHigh = true) {
+  const displayVal = val !== null && val !== undefined ? (Number.isInteger(val) ? val : val.toFixed(2)) + unit : '-';
+  const cls = val !== null ? (goodIfHigh ? (val > 0 ? 'val-pos' : (val < 0 ? 'val-neg' : 'val-neu')) : (val < 0 ? 'val-pos' : (val > 0 ? 'val-neg' : 'val-neu'))) : 'val-neu';
+  const bw = barWidth(val, scale);
+  const bc = val !== null ? (goodIfHigh ? (val >= 0 ? 'bar-pos' : 'bar-neg') : (val <= 0 ? 'bar-pos' : 'bar-neg')) : 'bar-neutral';
+  return `<div class="trait-row">
+    <div class="trait-label">${label}</div>
+    <div class="trait-bar-wrap"><div class="trait-bar ${bc}" style="width:${bw}%"></div></div>
+    <div class="trait-val ${cls}">${displayVal}</div>
+  </div>`;
+}
+
+function getChips(a) {
+  const chips = [];
+  if ((a.nm || 0) >= 200) chips.push(['chip-green', '🏆 高収益性']);
+  else if ((a.nm || 0) >= 50) chips.push(['chip-blue', '📈 収益性良好']);
+  else if ((a.nm || 0) < -150) chips.push(['chip-red', '⚠️ 低収益性']);
+  
+  if ((a.pl || 0) >= 2) chips.push(['chip-green', '💪 長命性優秀']);
+  else if ((a.pl || 0) < -2) chips.push(['chip-red', '⏱️ 短命リスク']);
+  
+  if ((a.dpr || 0) >= 1.5) chips.push(['chip-green', '🐣 繁殖性優秀']);
+  else if ((a.dpr || 0) < -2) chips.push(['chip-red', '⚠️ 繁殖懸念']);
+  
+  if ((a.scs || 0) <= 2.85) chips.push(['chip-blue', '🛡️ 乳房炎耐性']);
+  else if ((a.scs || 0) >= 3.15) chips.push(['chip-yellow', '⚠️ 乳房炎注意']);
+  
+  if ((a.milk || 0) >= 600) chips.push(['chip-blue', '🥛 高乳量']);
+  if ((a.fat || 0) >= 30) chips.push(['chip-yellow', '🧈 高乳脂']);
+  if ((a.fe || 0) >= 60) chips.push(['chip-purple', '🌱 飼料効率優秀']);
+  if ((a.liv || 0) >= 1.5) chips.push(['chip-green', '❤️ 生存性高']);
+  if ((a.ca || 0) >= 35) chips.push(['chip-blue', '📐 乳器官優秀']);
+  return chips;
+}
+
+function getPrediction(a) {
+  let lines = [];
+  
+  // Productivity
+  if ((a.nm || 0) >= 200) lines.push('収益性は群を抜いており、<strong>経済的に非常に優れた乳牛</strong>になることが期待されます。');
+  else if ((a.nm || 0) >= 50) lines.push('収益性は平均を上回り、<strong>農場の収益改善</strong>に貢献できる見込みです。');
+  else if ((a.nm || 0) >= -50) lines.push('収益性は群平均に近い水準です。');
+  else lines.push('収益性は平均を下回る傾向があります。生産性の向上には管理面での工夫が必要です。');
+
+  // Milk
+  if ((a.milk || 0) >= 500) lines.push('乳量は平均より<strong>+' + a.milk + 'kg</strong>高い遺伝的能力を持ちます。');
+  else if ((a.milk || 0) <= -300) lines.push('乳量は平均より低い傾向があります（' + a.milk + 'kg）。');
+  
+  // Longevity
+  if ((a.pl || 0) >= 2) lines.push('長命性（PL）が高く、<strong>長期間にわたり農場に貢献</strong>できる資質があります。');
+  else if ((a.pl || 0) < -2) lines.push('長命性が低く、早期淘汰のリスクに注意が必要です。');
+  
+  // Fertility
+  if ((a.dpr || 0) >= 1.5) lines.push('繁殖性（DPR）が優れており、<strong>次世代の生産サイクルをスムーズに継続</strong>できます。');
+  else if ((a.dpr || 0) < -2) lines.push('繁殖性が低く、発情発見や繁殖管理に特別な注意が必要です。');
+  
+  // Health
+  if ((a.scs || 0) <= 2.85) lines.push('乳房炎への遺伝的耐性が高く、<strong>衛生管理の面で有利</strong>です。');
+  else if ((a.scs || 0) >= 3.15) lines.push('乳房炎リスクがやや高めで、衛生管理の徹底が重要です。');
+
+  return lines.join('　');
+}
+
+function renderCard(a) {
+  const dwGrade = getDwGrade(a);
+  const nmGrade = getNmGrade(a);
+  const chips = getChips(a);
+  const nmCls = (a.nm || 0) >= 0 ? 'nm-pos' : 'nm-neg';
+  const nmSign = (a.nm || 0) >= 0 ? '+' : '';
+  const mgmt = getMgmtNum(a.id);
+
+  const dwBadge = dwGrade
+    ? `<div class="badge-row"><span style="color:var(--text-muted)">DWP$</span><span class="overall-badge badge-dw-${dwGrade}">${dwGrade}</span></div>`
+    : `<div class="badge-row"><span style="color:var(--text-muted)">DWP$</span><span style="color:var(--text-muted);font-size:11px">-</span></div>`;
+  const nmBadge = nmGrade
+    ? `<div class="badge-row"><span style="color:var(--text-muted)">NM$</span><span class="overall-badge badge-${nmGrade}">${nmGrade}</span></div>`
+    : '';
+
+  return `<div class="card" onclick="openModal('${a.id}')">
+    <div class="card-header">
+      <div>
+        <div class="mgmt-num">${mgmt}</div>
+        <div class="mgmt-full">${a.id} ｜ ${a.birth}生</div>
+        ${a.sire ? `<div class="card-birth" style="margin-top:2px">♂ ${a.sire}</div>` : ''}
+      </div>
+      <div class="dual-badge">
+        ${dwBadge}
+        ${nmBadge}
+        <div class="tpi-val" style="margin-top:2px">TPI ${(a.tpi || 0).toLocaleString()}</div>
+      </div>
+    </div>
+    <div class="nm-display">
+      <div>
+        <div class="nm-label">DWP$</div>
+        <div class="nm-value" style="color:${(a.dw||0)>=0?'var(--blue)':'var(--red)'}">${a.dw !== null ? ((a.dw>=0?'+':'')+a.dw) : '-'}</div>
+      </div>
+      <div style="width:1px;background:var(--border);margin:0 8px"></div>
+      <div>
+        <div class="nm-label">NM$</div>
+        <div class="nm-value ${nmCls}">${nmSign}${a.nm}</div>
+      </div>
+      <div class="nm-desc" style="margin-left:auto;text-align:right;font-size:10px;color:var(--text-muted)">疾病リスク収益<br>総合経済指標</div>
+    </div>
+    <div class="traits">
+      ${traitBar('乳量', a.milk, 800, 'kg')}
+      ${traitBar('乳脂量', a.fat, 50, 'kg')}
+      ${traitBar('乳蛋白量', a.prot, 30, 'kg')}
+      ${traitBar('長命性 PL', a.pl, 4)}
+      ${traitBar('繁殖性 DPR', a.dpr, 4)}
+      ${traitBar('体細胞 SCS', a.scs - 3, 0.5, '', false)}
+    </div>
+    <div class="summary-chips">
+      ${chips.map(([cls, txt]) => `<span class="chip ${cls}">${txt}</span>`).join('')}
+    </div>
+  </div>`;
+}
+
+let currentFilter = 'all';
+let currentSort = 'dw_desc';
+let searchTerm = '';
+
+function sortAnimals(arr) {
+  return [...arr].sort((a, b) => {
+    switch(currentSort) {
+      case 'dw_desc': return (b.dw ?? -9999) - (a.dw ?? -9999);
+      case 'nm_desc': return (b.nm || -9999) - (a.nm || -9999);
+      case 'nm_asc': return (a.nm || 9999) - (b.nm || 9999);
+      case 'tpi_desc': return (b.tpi || 0) - (a.tpi || 0);
+      case 'pl_desc': return (b.pl || -99) - (a.pl || -99);
+      case 'milk_desc': return (b.milk || -9999) - (a.milk || -9999);
+      case 'birth_asc': return a.birth.localeCompare(b.birth);
+      case 'birth_desc': return b.birth.localeCompare(a.birth);
+      default: return 0;
+    }
+  });
+}
+
+function render() {
+  let filtered = animals.filter(a => {
+    const mgmt = getMgmtNum(a.id);
+    if (searchTerm && !mgmt.includes(searchTerm) && !a.id.includes(searchTerm)) return false;
+    if (currentFilter === 'all') return true;
+    if (currentFilter === 'dw-S') return getDwGrade(a) === 'S';
+    if (currentFilter === 'dw-A') return getDwGrade(a) === 'A';
+    if (currentFilter === 'nm-S') return getNmGrade(a) === 'S';
+    if (currentFilter === 'nm-A') return ['S','A'].includes(getNmGrade(a));
+    if (currentFilter === 'nm-C') return getNmGrade(a) === 'C';
+    return true;
+  });
+  filtered = sortAnimals(filtered);
+
+  const grid = document.getElementById('grid');
+  if (filtered.length === 0) {
+    grid.innerHTML = '<div class="no-results">該当する個体が見つかりません</div>';
+  } else {
+    grid.innerHTML = filtered.map(renderCard).join('');
+  }
+  document.getElementById('showing-count').textContent = `${filtered.length}頭を表示中`;
+
+  // Update header stats
+  const dwS = animals.filter(a => getDwGrade(a) === 'S').length;
+  const nmA = animals.filter(a => ['S','A'].includes(getNmGrade(a))).length;
+  const avgTpi = Math.round(animals.reduce((s, a) => s + (a.tpi || 0), 0) / animals.length);
+  document.getElementById('dw-s-count').textContent = dwS;
+  document.getElementById('nm-a-count').textContent = nmA;
+  document.getElementById('avg-tpi').textContent = avgTpi.toLocaleString();
+}
+
+function openModal(id) {
+  const a = animals.find(x => x.id === id);
+  if (!a) return;
+  const dwGrade = getDwGrade(a);
+  const nmGrade = getNmGrade(a);
+  const nmSign = (a.nm || 0) >= 0 ? '+' : '';
+  const mgmt = getMgmtNum(a.id);
+
+  const dwBadgeStr = dwGrade ? `<span class="overall-badge badge-dw-${dwGrade}" style="font-size:12px">DWP$ ${dwGrade}</span>` : '';
+  const nmBadgeStr = nmGrade ? `<span class="overall-badge badge-${nmGrade}" style="font-size:12px">NM$ ${nmGrade}</span>` : '';
+
+  document.getElementById('modal-id').textContent = `個体ID: ${a.id} ｜ ${a.birth}生まれ`;
+  document.getElementById('modal-title').innerHTML = `管理番号 <span style="font-family:'DM Mono',monospace;font-size:22px">${mgmt}</span> &nbsp; ${dwBadgeStr} ${nmBadgeStr}`;
+
+  const body = `
+    <div class="modal-section">
+      <div class="modal-section-title">📊 将来予測サマリー</div>
+      <div class="prediction-box">${getPrediction(a)}</div>
+    </div>
+
+    <div class="modal-section">
+      <div class="modal-section-title">💰 生産性・収益性</div>
+      <div class="modal-grid">
+        <div class="modal-item">
+          <div class="modal-item-label">DWP$ （疾病リスク収益指標）</div>
+          <div class="modal-item-value" style="color:${(a.dw??0)>=0?'var(--blue)':'var(--red)'}">${a.dw !== null ? ((a.dw>=0?'+':'')+a.dw) : '-'}</div>
+          <div class="modal-item-desc">疾病コストを含めた収益 ｜ 評価: ${dwGrade || '-'}</div>
+        </div>
+        <div class="modal-item">
+          <div class="modal-item-label">NM$ （総合経済指標）</div>
+          <div class="modal-item-value" style="color:${(a.nm||0)>=0?'var(--green)':'var(--red)'}">${nmSign}${a.nm}</div>
+          <div class="modal-item-desc">群平均との差 (ドル/年) ｜ 評価: ${nmGrade || '-'}</div>
+        </div>
+        <div class="modal-item">
+          <div class="modal-item-label">乳量</div>
+          <div class="modal-item-value" style="color:${(a.milk||0)>=0?'var(--green)':'var(--red)'}">${(a.milk||0)>=0?'+':''}${a.milk} kg</div>
+          <div class="modal-item-desc">群平均差</div>
+        </div>
+        <div class="modal-item">
+          <div class="modal-item-label">乳脂量 / 乳蛋白量</div>
+          <div class="modal-item-value">${(a.fat||0)>=0?'+':''}${a.fat} / ${(a.prot||0)>=0?'+':''}${a.prot} kg</div>
+          <div class="modal-item-desc">群平均差</div>
+        </div>
+        <div class="modal-item">
+          <div class="modal-item-label">飼料効率 FE</div>
+          <div class="modal-item-value" style="color:${(a.fe||0)>=0?'var(--green)':'var(--red)'}">${(a.fe||0)>=0?'+':''}${a.fe}</div>
+          <div class="modal-item-desc">高いほど効率的</div>
+        </div>
+        <div class="modal-item" style="opacity:0.6">
+          <div class="modal-item-label">TPI（参考）</div>
+          <div class="modal-item-value" style="color:var(--text-muted);font-size:14px">${(a.tpi||0).toLocaleString()}</div>
+          <div class="modal-item-desc">総合育種価指数</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-section">
+      <div class="modal-section-title">❤️ 健康・長命性</div>
+      <div class="modal-grid">
+        <div class="modal-item">
+          <div class="modal-item-label">PL (長命性)</div>
+          <div class="modal-item-value" style="color:${(a.pl||0)>=0?'var(--green)':'var(--red)'}">${(a.pl||0)>=0?'+':''}${a.pl}</div>
+          <div class="modal-item-desc">泌乳期間の長さ</div>
+        </div>
+        <div class="modal-item">
+          <div class="modal-item-label">SCS (体細胞スコア)</div>
+          <div class="modal-item-value" style="color:${(a.scs||3)<=3?'var(--green)':'var(--red)'}">${a.scs}</div>
+          <div class="modal-item-desc">低いほど乳房炎耐性◎</div>
+        </div>
+        <div class="modal-item">
+          <div class="modal-item-label">LIV (生存性)</div>
+          <div class="modal-item-value" style="color:${(a.liv||0)>=0?'var(--green)':'var(--red)'}">${(a.liv||0)>=0?'+':''}${a.liv}</div>
+          <div class="modal-item-desc">高いほど生存率高</div>
+        </div>
+        <div class="modal-item">
+          <div class="modal-item-label">CA$ (複合健康指標)</div>
+          <div class="modal-item-value" style="color:var(--blue)">${a.ca}</div>
+          <div class="modal-item-desc">総合健康経済指標</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-section">
+      <div class="modal-section-title">🐣 繁殖性</div>
+      <div class="modal-grid">
+        <div class="modal-item">
+          <div class="modal-item-label">DPR (妊娠率)</div>
+          <div class="modal-item-value" style="color:${(a.dpr||0)>=0?'var(--green)':'var(--red)'}">${(a.dpr||0)>=0?'+':''}${a.dpr}</div>
+          <div class="modal-item-desc">高いほど繁殖性◎</div>
+        </div>
+        <div class="modal-item">
+          <div class="modal-item-label">HCR / CCR</div>
+          <div class="modal-item-value">${(a.hcr||0)>=0?'+':''}${a.hcr} / ${(a.ccr||0)>=0?'+':''}${a.ccr}</div>
+          <div class="modal-item-desc">初回発情受胎率</div>
+        </div>
+        <div class="modal-item">
+          <div class="modal-item-label">SCE / DCE</div>
+          <div class="modal-item-value">${a.sce} / ${a.dce}</div>
+          <div class="modal-item-desc">種雄牛・初産分娩難易度</div>
+        </div>
+        <div class="modal-item">
+          <div class="modal-item-label">GL (妊娠期間)</div>
+          <div class="modal-item-value">${(a.gl||0)>=0?'+':''}${a.gl}</div>
+          <div class="modal-item-desc">日数差</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-section">
+      <div class="modal-section-title">🏗️ 体型・乳器官</div>
+      <div class="modal-grid">
+        <div class="modal-item">
+          <div class="modal-item-label">TYPE FS (体型総合)</div>
+          <div class="modal-item-value" style="color:${(a.type_fs||0)>=0?'var(--green)':'var(--text-muted)'}">${(a.type_fs||0)>=0?'+':''}${a.type_fs}</div>
+        </div>
+        <div class="modal-item">
+          <div class="modal-item-label">UDC (乳器官複合)</div>
+          <div class="modal-item-value" style="color:${(a.udc||0)>=0?'var(--green)':'var(--text-muted)'}">${(a.udc||0)>=0?'+':''}${a.udc}</div>
+        </div>
+        <div class="modal-item">
+          <div class="modal-item-label">FLC (肢蹄複合)</div>
+          <div class="modal-item-value" style="color:${(a.flc||0)>=0?'var(--green)':'var(--text-muted)'}">${(a.flc||0)>=0?'+':''}${a.flc}</div>
+        </div>
+        <div class="modal-item">
+          <div class="modal-item-label">BDC (体躯複合)</div>
+          <div class="modal-item-value" style="color:${(a.bdc||0)>=0?'var(--green)':'var(--text-muted)'}">${(a.bdc||0)>=0?'+':''}${a.bdc}</div>
+        </div>
+        <div class="modal-item">
+          <div class="modal-item-label">搾乳速度</div>
+          <div class="modal-item-value" style="color:var(--blue)">${a.milking_speed}</div>
+          <div class="modal-item-desc">高いほど速い</div>
+        </div>
+        <div class="modal-item">
+          <div class="modal-item-label">信頼度 (NM$)</div>
+          <div class="modal-item-value" style="color:var(--text-muted)">${a.nm_rel}%</div>
+          <div class="modal-item-desc">予測精度</div>
+        </div>
+      </div>
+    </div>
+
+    ${a.sire ? `<div class="modal-section">
+      <div class="modal-section-title">🐂 父牛情報</div>
+      <div class="modal-item" style="margin:0">
+        <div class="modal-item-label">種牡牛 NAAB</div>
+        <div class="modal-item-value" style="color:var(--purple);font-size:14px">${a.sire}</div>
+      </div>
+    </div>` : ''}
+  `;
+
+  document.getElementById('modal-body').innerHTML = body;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+document.getElementById('modal-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    render();
+  });
+});
+
+document.getElementById('sort').addEventListener('change', e => {
+  currentSort = e.target.value;
+  render();
+});
+
+document.getElementById('search').addEventListener('input', e => {
+  searchTerm = e.target.value.trim();
+  render();
+});
+
+render();
+
+// ── CSV インポート ──────────────────────────────────────────
+const BUILTIN_ANIMALS = animals.slice();
+
+function sf(v) {
+  if (v === null || v === undefined || v === '') return null;
+  try { return parseFloat(String(v).replace(/,/g, '')); } catch(e) { return null; }
+}
+
+function parseCsvAnimals(text) {
+  text = text.replace(/^\uFEFF/, '');
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  if (lines.length < 2) throw new Error('データ行がありません');
+
+  function splitCsv(line) {
+    const result = [];
+    let cur = '', inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '"') { inQ = !inQ; }
+      else if (c === ',' && !inQ) { result.push(cur.trim()); cur = ''; }
+      else { cur += c; }
+    }
+    result.push(cur.trim());
+    return result;
+  }
+
+  const headers = splitCsv(lines[0]);
+  const idx = (name) => headers.findIndex(h => h === name);
+
+  const required = ['動物ID', 'NM$', 'TPI'];
+  for (const r of required) {
+    if (idx(r) < 0) throw new Error('「' + r + '」列が見つかりません');
+  }
+
+  const result = [];
+  for (let i = 1; i < lines.length; i++) {
+    const cols = splitCsv(lines[i]);
+    if (cols.length < 5) continue;
+    const get = (name) => { const j = idx(name); return j >= 0 ? cols[j] : ''; };
+    const id = get('動物ID').replace(/"/g, '');
+    if (!id) continue;
+    result.push({
+      id:           id,
+      birth:        get('生年月日') || '',
+      nm:           sf(get('NM$')),
+      tpi:          sf(get('TPI')),
+      milk:         sf(get('乳量')),
+      fat:          sf(get('FAT')),
+      prot:         sf(get('PROT')),
+      fat_pct:      sf(get('FAT %')),
+      prot_pct:     sf(get('PROT％')),
+      pl:           sf(get('PL')),
+      dpr:          sf(get('DPR')),
+      scs:          sf(get('SCS')),
+      udc:          sf(get('UDC')),
+      flc:          sf(get('FLC')),
+      bdc:          sf(get('BDC')),
+      type_fs:      sf(get('TYPE FS')),
+      ca:           sf(get('CA$')),
+      dw:           sf(get('DWP$')),
+      inbred:       sf(get('Genomic Inbreeding')),
+      hcr:          sf(get('HCR')),
+      ccr:          sf(get('CCR')),
+      sce:          sf(get('SCE')),
+      dce:          sf(get('DCE')),
+      fe:           sf(get('FE')),
+      liv:          sf(get('LIV')),
+      nm_rel:       sf(get('NM$信頼度')),
+      sire:         get('レコードの種牡馬NAAB') || get('レコードの種牡牛NAAB') || '',
+      gl:           sf(get('GL')),
+      rfi:          sf(get('RFI')),
+      milking_speed:sf(get('Milking Speed')),
+    });
+  }
+  if (result.length === 0) throw new Error('有効な個体データが見つかりません');
+  return result;
+}
+
+function loadCsvFile(file) {
+  if (!file) return;
+  const status = document.getElementById('import-status');
+  const label  = document.getElementById('drop-label');
+  status.textContent = '読み込み中...';
+  status.className = 'import-status';
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const parsed = parseCsvAnimals(e.target.result);
+      animals.length = 0;
+      parsed.forEach(a => animals.push(a));
+
+      const dateMatch = file.name.match(/(\d{4}-\d{2}-\d{2}|\d{4}[-_]\d{2}[-_]\d{2})/);
+      const dateStr = dateMatch ? dateMatch[1] : file.name.replace('.csv','');
+      document.querySelector('.header-sub').textContent =
+        'ホルスタイン | CLARIFIDE Plus | ' + dateStr;
+
+      document.getElementById('total-count').textContent = animals.length;
+      label.textContent = '✅ ' + file.name + '（' + animals.length + '頭）';
+      status.textContent = '読み込み完了';
+      status.className = 'import-status ok';
+      document.getElementById('reset-btn').classList.add('visible');
+
+      currentFilter = 'all';
+      currentSort = 'dw_desc';
+      document.getElementById('search').value = '';
+      searchTerm = '';
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      document.querySelector('[data-filter="all"]').classList.add('active');
+      document.getElementById('sort').value = 'dw_desc';
+      render();
+    } catch(err) {
+      status.textContent = '❌ ' + err.message;
+      status.className = 'import-status err';
+    }
+  };
+  reader.onerror = () => {
+    status.textContent = '❌ ファイルの読み込みに失敗しました';
+    status.className = 'import-status err';
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function resetData() {
+  animals.length = 0;
+  BUILTIN_ANIMALS.forEach(a => animals.push(a));
+  document.getElementById('drop-label').textContent = 'CSVファイルをドロップ、またはクリックして選択';
+  document.getElementById('import-status').textContent = '';
+  document.getElementById('import-status').className = 'import-status';
+  document.getElementById('reset-btn').classList.remove('visible');
+  document.getElementById('csv-input').value = '';
+  document.querySelector('.header-sub').textContent = 'ホルスタイン | CLARIFIDE Plus | 2026-02-15';
+  currentFilter = 'all';
+  currentSort = 'dw_desc';
+  document.getElementById('search').value = '';
+  searchTerm = '';
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('[data-filter="all"]').classList.add('active');
+  document.getElementById('sort').value = 'dw_desc';
+  render();
+}
+
+document.getElementById('csv-input').addEventListener('change', (e) => {
+  loadCsvFile(e.target.files[0]);
+});
+
+const dropZone = document.getElementById('drop-zone');
+dropZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  dropZone.classList.add('drag-over');
+});
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file && file.name.endsWith('.csv')) {
+    loadCsvFile(file);
+  } else {
+    document.getElementById('import-status').textContent = '❌ CSVファイルを選択してください';
+    document.getElementById('import-status').className = 'import-status err';
+  }
+});
+</script>
+</body>
+</html>
